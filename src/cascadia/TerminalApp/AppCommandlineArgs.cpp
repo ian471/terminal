@@ -75,7 +75,8 @@ int AppCommandlineArgs::ParseCommand(const Commandline& command)
 
         // If we parsed the commandline, and _no_ subcommands were provided, try
         // parse the remaining suffix as a "new-tab" command.
-        if (_noCommandsProvided())
+        // Exception: when --headless is set, no implicit window is created.
+        if (_noCommandsProvided() && !_headless)
         {
             _newTabCommand.subcommand->parse(args);
             remainingParams = _newTabCommand.subcommand->remaining_size();
@@ -177,11 +178,22 @@ void AppCommandlineArgs::_buildParser()
                           LaunchMode::FocusMode;
     };
 
+    auto minimizedCallback = [this](int64_t /*count*/) {
+        _launchMode = LaunchMode::MinimizedMode;
+    };
+    auto headlessCallback = [this](int64_t /*count*/) {
+        _headless = true;
+    };
+
     auto maximized = _app.add_flag_function("-M,--maximized", maximizedCallback, RS_A(L"CmdMaximizedDesc"));
     auto fullscreen = _app.add_flag_function("-F,--fullscreen", fullscreenCallback, RS_A(L"CmdFullscreenDesc"));
     auto focus = _app.add_flag_function("-f,--focus", focusCallback, RS_A(L"CmdFocusDesc"));
+    auto minimized = _app.add_flag_function("--minimized", minimizedCallback, RS_A(L"CmdMinimizedDesc"));
+    _app.add_flag_function("--headless", headlessCallback, RS_A(L"CmdHeadlessDesc"));
     maximized->excludes(fullscreen);
+    maximized->excludes(minimized);
     focus->excludes(fullscreen);
+    minimized->excludes(fullscreen);
 
     auto positionCallback = [this](std::string string) {
         _position = LaunchPositionFromString(string);
@@ -1038,6 +1050,11 @@ std::optional<winrt::Microsoft::Terminal::Settings::Model::LaunchMode> AppComman
     return _launchMode;
 }
 
+bool AppCommandlineArgs::GetHeadless() const noexcept
+{
+    return _headless;
+}
+
 std::optional<winrt::Microsoft::Terminal::Settings::Model::LaunchPosition> AppCommandlineArgs::GetPosition() const noexcept
 {
     return _position;
@@ -1169,6 +1186,7 @@ void AppCommandlineArgs::FullResetState()
 
     _currentCommandline = nullptr;
     _launchMode = std::nullopt;
+    _headless = false;
     _startupActions.clear();
     _exitMessage = "";
     _shouldExitEarly = false;

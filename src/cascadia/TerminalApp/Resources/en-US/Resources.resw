@@ -421,6 +421,12 @@
   <data name="CmdFocusDesc" xml:space="preserve">
     <value>Launch the window in focus mode</value>
   </data>
+  <data name="CmdMinimizedDesc" xml:space="preserve">
+    <value>Launch the window minimized</value>
+  </data>
+  <data name="CmdHeadlessDesc" xml:space="preserve">
+    <value>Start without opening a window, registering global hotkeys in the background</value>
+  </data>
   <data name="CmdSavedLayoutArgDesc" xml:space="preserve">
     <value>This parameter is an internal implementation detail and should not be used.</value>
   </data>

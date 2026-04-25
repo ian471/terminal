@@ -272,7 +272,7 @@ JSON_ENUM_MAPPER(::winrt::Microsoft::Terminal::Settings::Model::FirstWindowPrefe
 
 JSON_ENUM_MAPPER(::winrt::Microsoft::Terminal::Settings::Model::LaunchMode)
 {
-    JSON_MAPPINGS(8) = {
+    JSON_MAPPINGS(9) = {
         pair_type{ "default", ValueType::DefaultMode },
         pair_type{ "maximized", ValueType::MaximizedMode },
         pair_type{ "fullscreen", ValueType::FullscreenMode },
@@ -281,6 +281,7 @@ JSON_ENUM_MAPPER(::winrt::Microsoft::Terminal::Settings::Model::LaunchMode)
         pair_type{ "maximizedFocus", ValueType::MaximizedFocusMode },
         pair_type{ "fullscreenFocus", ValueType::FullscreenMode | ValueType::FocusMode },
         pair_type{ "maximizedFullscreenFocus", ValueType::MaximizedMode | ValueType::FullscreenMode | ValueType::FocusMode },
+        pair_type{ "minimized", ValueType::MinimizedMode },
     };
 };
 

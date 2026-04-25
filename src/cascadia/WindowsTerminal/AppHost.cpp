@@ -1180,6 +1180,10 @@ safe_void_coroutine AppHost::_WindowInitializedHandler(const winrt::Windows::Fou
     {
         nCmdShow = SW_MAXIMIZE;
     }
+    else if (WI_IsFlagSet(_launchMode, LaunchMode::MinimizedMode))
+    {
+        nCmdShow = SW_SHOWMINIMIZED;
+    }
 
     // Delay ShowWindow() until after XAML's initial layout pass is complete.
     auto weakThis{ weak_from_this() };

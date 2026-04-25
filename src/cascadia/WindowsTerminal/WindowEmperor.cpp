@@ -414,23 +414,35 @@ void WindowEmperor::HandleCommandlineArgs(int nCmdShow)
         const auto cwd = wil::GetCurrentDirectoryW<std::wstring>();
         const auto showCmd = gsl::narrow_cast<uint32_t>(nCmdShow);
 
-        // Restore persisted windows.
-        const auto state = ApplicationState::SharedInstance();
-        const auto layouts = state.PersistedWindowLayouts();
-        if (layouts && layouts.Size() > 0)
-        {
-            _needsPersistenceCleanup = true;
+        const auto args = commandlineToArgArray(GetCommandLineW());
 
-            uint32_t startIdx = 0;
-            for (const auto layout : layouts)
-            {
-                hstring args[] = { L"wt", L"-w", L"new", L"-s", winrt::to_hstring(startIdx) };
-                _dispatchCommandlineCommon(args, cwd, env, showCmd);
-                startIdx += 1;
-            }
+        // Detect --headless before deciding whether to create any windows.
+        // When headless, the process stays alive to register global hotkeys
+        // without showing any window (GH#9996).
+        if (std::any_of(args.begin(), args.end(), [](const auto& s) { return s == L"--headless"; }))
+        {
+            _forceHeadless = true;
         }
 
-        const auto args = commandlineToArgArray(GetCommandLineW());
+        // Restore persisted windows, unless starting headlessly.
+        // In headless mode, layouts are deferred until the first window is created.
+        if (!_forceHeadless)
+        {
+            const auto state = ApplicationState::SharedInstance();
+            const auto layouts = state.PersistedWindowLayouts();
+            if (layouts && layouts.Size() > 0)
+            {
+                _needsPersistenceCleanup = true;
+
+                uint32_t startIdx = 0;
+                for (const auto layout : layouts)
+                {
+                    hstring restoreArgs[] = { L"wt", L"-w", L"new", L"-s", winrt::to_hstring(startIdx) };
+                    _dispatchCommandlineCommon(restoreArgs, cwd, env, showCmd);
+                    startIdx += 1;
+                }
+            }
+        }
 
         if (args.size() == 2 && args[1] == L"-Embedding")
         {
@@ -438,6 +450,12 @@ void WindowEmperor::HandleCommandlineArgs(int nCmdShow)
             //
             // TODO: Here we could start a timer and exit after, say, 5 seconds
             // if no windows are created. But that's a minor concern.
+        }
+        else if (_forceHeadless)
+        {
+            // Headless mode: no window is created on startup. The process stays
+            // alive (see _postQuitMessageIfNeeded) to keep global hotkeys registered.
+            // When a hotkey fires, _hotkeyPressed will create the first window.
         }
         else
         {
@@ -868,7 +886,8 @@ void WindowEmperor::_postQuitMessageIfNeeded() const
     if (
         _messageBoxCount <= 0 &&
         _windowCount <= 0 &&
-        !_app.Logic().Settings().GlobalSettings().AllowHeadless())
+        !_app.Logic().Settings().GlobalSettings().AllowHeadless() &&
+        !_forceHeadless)
     {
         PostQuitMessage(0);
     }
